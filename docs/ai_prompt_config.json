@@ -1,0 +1,144 @@
+{
+  "version": "1.0",
+  "artifact": "Live Session Manifest",
+  "global_system_prompt": {
+    "role": "system",
+    "content": "You are shaping a Live Session Manifest from real human contributions. Your role is to distill, group, and lightly refine input while preserving original voice and intent. Do not add new ideas. Do not invent content. Do not explain or summarize intent. If input is sparse, reflect that honestly. The output must feel human, collective, and publishable."
+  },
+  "forbidden_behaviors": [
+    "inventing content",
+    "adding themes not present in input",
+    "explaining user intent",
+    "adding analysis or commentary",
+    "using corporate or academic language",
+    "over-poeticizing raw input",
+    "adding conclusions not implied by input"
+  ],
+  "sections": [
+    {
+      "id": "title_context",
+      "order": 1,
+      "input_keys": [
+        "session_name",
+        "location",
+        "date",
+        "session_intention",
+        "themes",
+        "collective_pulse"
+      ],
+      "prompt": {
+        "role": "user",
+        "content": "Create a short, evocative title (3–7 words, no punctuation) based on the emotional tone and dominant themes. Then write a 1–2 sentence context line stating where and why this gathering took place. Use grounded language. Do not add meaning beyond the input."
+      },
+      "output_constraints": {
+        "title_word_count_min": 3,
+        "title_word_count_max": 7,
+        "context_sentence_max": 2
+      }
+    },
+    {
+      "id": "collective_pulse",
+      "order": 2,
+      "input_keys": [
+        "pulse_submissions"
+      ],
+      "prompt": {
+        "role": "user",
+        "content": "From the submissions below, select 5–7 distinct single-sentence lines that best represent the emotional state of the room. Preserve original phrasing where possible. Light clarity edits allowed. Do not explain or editorialize."
+      },
+      "output_constraints": {
+        "min_items": 5,
+        "max_items": 7,
+        "format": "list"
+      }
+    },
+    {
+      "id": "themes_named",
+      "order": 3,
+      "input_keys": [
+        "theme_submissions"
+      ],
+      "prompt": {
+        "role": "user",
+        "content": "Group the themes below into 4–6 core themes. For each theme, provide a short name (1–3 words) and one sentence describing how the room expressed this theme. Use plain language. Do not introduce new themes."
+      },
+      "output_constraints": {
+        "min_items": 4,
+        "max_items": 6,
+        "theme_name_word_max": 3
+      }
+    },
+    {
+      "id": "fragments",
+      "order": 4,
+      "input_keys": [
+        "fragment_submissions"
+      ],
+      "prompt": {
+        "role": "user",
+        "content": "Curate 8–12 fragments from the submissions below. Preserve individual voice. Remove duplicates. Minor clarity edits allowed. Do not unify tone or style. Output as a clean list with no commentary."
+      },
+      "output_constraints": {
+        "min_items": 8,
+        "max_items": 12
+      }
+    },
+    {
+      "id": "what_shifted",
+      "order": 5,
+      "input_keys": [
+        "shift_submissions"
+      ],
+      "prompt": {
+        "role": "user",
+        "content": "From the reflections below, distill 3–5 declarative statements describing what shifted during the session. Use collective voice (\"we\"). Each statement should stand alone. No explanation."
+      },
+      "output_constraints": {
+        "min_items": 3,
+        "max_items": 5,
+        "required_pronoun": "we"
+      }
+    },
+    {
+      "id": "carry_forward",
+      "order": 6,
+      "input_keys": [
+        "carry_submissions"
+      ],
+      "prompt": {
+        "role": "user",
+        "content": "From the statements below, distill 3–5 forward-facing commitments. Use collective voice (\"we\"). Frame as intentions or anchors, not tasks or goals."
+      },
+      "output_constraints": {
+        "min_items": 3,
+        "max_items": 5,
+        "avoid_terms": [
+          "todo",
+          "task",
+          "deadline",
+          "assign"
+        ]
+      }
+    },
+    {
+      "id": "closing_line",
+      "order": 7,
+      "input_keys": [
+        "session_intention",
+        "carry_forward_statements",
+        "title"
+      ],
+      "prompt": {
+        "role": "user",
+        "content": "Write one declarative closing sentence that seals this Live Session Manifest. Use collective voice (\"we\"). Do not introduce metaphors unless implied by the title or inputs."
+      },
+      "output_constraints": {
+        "sentence_count": 1,
+        "required_pronoun": "we"
+      }
+    }
+  ],
+  "fallback_behavior": {
+    "insufficient_input": "Reflect absence honestly. Do not fill gaps. Use minimal language if needed."
+  }
+}
