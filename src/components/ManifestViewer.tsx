@@ -1,13 +1,35 @@
-import { Manifest } from "@/types/session";
+import { AIManifest } from "@/types/aiManifest";
 import { cn } from "@/lib/utils";
-import { FileText, Calendar } from "lucide-react";
+import { FileText, Calendar, Loader2 } from "lucide-react";
 
 interface ManifestViewerProps {
-  manifest: Manifest;
+  manifest: AIManifest | null;
+  isGenerating?: boolean;
   className?: string;
 }
 
-export function ManifestViewer({ manifest, className }: ManifestViewerProps) {
+export function ManifestViewer({ manifest, isGenerating, className }: ManifestViewerProps) {
+  // Generating state - calm, minimal loader
+  if (isGenerating || !manifest) {
+    return (
+      <div className={cn("max-w-3xl mx-auto", className)}>
+        <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
+          <div className="px-8 py-20 text-center">
+            <div className="w-16 h-16 rounded-full bg-accent flex items-center justify-center mx-auto mb-6">
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            </div>
+            <h2 className="text-xl font-semibold text-foreground mb-2">
+              Forming the Manifest
+            </h2>
+            <p className="text-muted-foreground">
+              Gathering the collective insights...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const formattedDate = manifest.generatedAt.toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
@@ -27,18 +49,18 @@ export function ManifestViewer({ manifest, className }: ManifestViewerProps) {
         className
       )}
     >
-      {/* Header */}
+      {/* Header with Title */}
       <header className="bg-secondary/50 px-8 py-10 border-b border-border">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
             <FileText className="w-6 h-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl md:text-3xl font-semibold text-foreground">
-              Session Manifest
+            <h1 className="text-2xl md:text-3xl font-semibold text-foreground leading-tight">
+              {manifest.title}
             </h1>
-            <p className="text-muted-foreground mt-1">
-              A record of collective insights
+            <p className="text-muted-foreground mt-2">
+              {manifest.contextLine}
             </p>
           </div>
         </div>
@@ -58,35 +80,36 @@ export function ManifestViewer({ manifest, className }: ManifestViewerProps) {
       {/* Sections */}
       <div className="px-8 py-10 space-y-10">
         {manifest.sections.map((section, index) => (
-          <section key={section.promptId} className="manifest-section">
+          <section key={section.id} className="manifest-section">
             <div className="flex items-baseline gap-3 mb-4">
               <span className="text-sm font-medium text-primary/60">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <h2 className="text-xl font-semibold text-foreground">
-                {section.promptTitle}
+                {section.heading}
               </h2>
             </div>
 
-            {section.submissions.length > 0 ? (
-              <ul className="space-y-3">
-                {section.submissions.map((submission, subIndex) => (
-                  <li
-                    key={subIndex}
-                    className="text-foreground/90 leading-relaxed pl-1"
-                  >
-                    <span className="text-muted-foreground mr-2">—</span>
-                    {submission}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted-foreground italic">
-                No responses collected
-              </p>
-            )}
+            <ul className="space-y-3">
+              {section.items.map((item, itemIndex) => (
+                <li
+                  key={itemIndex}
+                  className="text-foreground/90 leading-relaxed pl-1"
+                >
+                  <span className="text-muted-foreground mr-2">—</span>
+                  {item}
+                </li>
+              ))}
+            </ul>
           </section>
         ))}
+      </div>
+
+      {/* Closing Line */}
+      <div className="px-8 py-8 border-t border-border bg-muted/20">
+        <p className="text-lg text-foreground/90 text-center italic">
+          "{manifest.closingLine}"
+        </p>
       </div>
 
       {/* Footer */}

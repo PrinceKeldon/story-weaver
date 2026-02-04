@@ -1,8 +1,9 @@
 import { useSession } from "@/context/SessionContext";
 import { PromptCard } from "@/components/PromptCard";
 import { ResponseInput } from "@/components/ResponseInput";
+import { ManifestViewer } from "@/components/ManifestViewer";
 import { getTotalPrompts } from "@/data/prompts";
-import { Clock, CheckCircle2 } from "lucide-react";
+import { Clock, Loader2 } from "lucide-react";
 
 export function ParticipantView() {
   const {
@@ -11,6 +12,8 @@ export function ParticipantView() {
     getCurrentPrompt,
     submitResponse,
     hasSubmittedPrompt,
+    aiManifest,
+    manifestStatus,
   } = useSession();
 
   if (!session || !currentParticipant) {
@@ -42,18 +45,42 @@ export function ParticipantView() {
     );
   }
 
-  // Session has ended
+  // Session has ended - show manifest or generating state
   if (session.state === "ended") {
+    // Generating state - participants see calm "Forming" message
+    if (manifestStatus === "generating") {
+      return (
+        <div className="max-w-xl mx-auto text-center py-16 animate-fade-in">
+          <div className="w-20 h-20 rounded-full bg-accent flex items-center justify-center mx-auto mb-6">
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+          </div>
+          <h2 className="text-2xl font-semibold text-foreground mb-3">
+            Forming the Manifest
+          </h2>
+          <p className="text-muted-foreground text-lg">
+            The collective insights are being gathered...
+          </p>
+        </div>
+      );
+    }
+
+    // Manifest ready - show the unified artifact
+    if (aiManifest) {
+      return (
+        <div className="py-8 animate-fade-in">
+          <ManifestViewer manifest={aiManifest} />
+        </div>
+      );
+    }
+
+    // Fallback if something went wrong
     return (
       <div className="max-w-xl mx-auto text-center py-16 animate-fade-in">
-        <div className="w-20 h-20 rounded-full bg-accent flex items-center justify-center mx-auto mb-6">
-          <CheckCircle2 className="w-10 h-10 text-primary" />
-        </div>
         <h2 className="text-2xl font-semibold text-foreground mb-3">
           Session Complete
         </h2>
         <p className="text-muted-foreground text-lg">
-          Thank you for participating. The session manifest is being generated.
+          Thank you for participating.
         </p>
       </div>
     );

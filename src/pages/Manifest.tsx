@@ -6,10 +6,11 @@ import { ArrowLeft, FileX } from "lucide-react";
 
 export default function ManifestPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
-  const { manifest, session } = useSession();
+  const { aiManifest, manifestStatus, session } = useSession();
 
   // Check if we have a manifest for this session
-  const hasManifest = manifest && session?.id === sessionId;
+  const hasManifest = aiManifest && session?.id === sessionId;
+  const isGenerating = manifestStatus === "generating";
 
   return (
     <div className="min-h-screen bg-background">
@@ -29,9 +30,9 @@ export default function ManifestPage() {
 
       {/* Main content */}
       <main className="container max-w-5xl mx-auto px-6 py-12">
-        {hasManifest ? (
+        {hasManifest || isGenerating ? (
           <div className="animate-fade-in">
-            <ManifestViewer manifest={manifest} />
+            <ManifestViewer manifest={aiManifest} isGenerating={isGenerating} />
           </div>
         ) : (
           <div className="max-w-md mx-auto text-center py-16 animate-fade-in">

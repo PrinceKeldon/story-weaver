@@ -8,6 +8,8 @@ import {
   ManifestSection,
   canTransition,
 } from "@/types/session";
+import { AIManifest, ManifestGenerationStatus, ManifestGenerationInput } from "@/types/aiManifest";
+import { generateManifest } from "@/services/manifestGenerator";
 import { PROMPTS, getPromptByIndex, getTotalPrompts } from "@/data/prompts";
 
 // Generate random codes
@@ -31,6 +33,10 @@ interface SessionContextValue {
   participants: Participant[];
   currentParticipant: Participant | null;
   manifest: Manifest | null;
+  
+  // AI Manifest state
+  aiManifest: AIManifest | null;
+  manifestStatus: ManifestGenerationStatus;
 
   // Host actions
   createSession: () => Session;
@@ -47,7 +53,7 @@ interface SessionContextValue {
   getCurrentPrompt: () => ReturnType<typeof getPromptByIndex>;
   getSubmissionCount: (promptId: string) => number;
   getSessionByCode: (code: string) => Session | null;
-  generateManifest: () => Manifest | null;
+  generateManifestFromSubmissions: () => Manifest | null;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -58,6 +64,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [currentParticipant, setCurrentParticipant] = useState<Participant | null>(null);
   const [manifest, setManifest] = useState<Manifest | null>(null);
+  
+  // AI Manifest state
+  const [aiManifest, setAiManifest] = useState<AIManifest | null>(null);
+  const [manifestStatus, setManifestStatus] = useState<ManifestGenerationStatus>("idle");
 
   // Host: Create new session
   const createSession = useCallback((): Session => {
@@ -72,6 +82,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSubmissions([]);
     setParticipants([]);
     setManifest(null);
+    setAiManifest(null);
+    setManifestStatus("idle");
     return newSession;
   }, []);
 
@@ -94,15 +106,53 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const startSession = useCallback(() => transitionState("live"), [transitionState]);
+  
+  // Generate AI manifest from current submissions
+  const generateAIManifest = useCallback(async () => {
+    if (!session) return;
+    
+    setManifestStatus("generating");
+    
+    const input: ManifestGenerationInput = {
+      sessionId: session.id,
+      sessionCode: session.code,
+      date: session.createdAt,
+      submissions: PROMPTS.map((prompt) => ({
+        promptId: prompt.id,
+        promptTitle: prompt.title,
+        responses: submissions
+          .filter((s) => s.promptId === prompt.id)
+          .map((s) => s.content),
+      })),
+    };
+    
+    try {
+      const generated = await generateManifest(input);
+      setAiManifest(generated);
+      
+      // Check if any sections used fallback
+      const hasAllContent = generated.sections.every(
+        (section) => section.items.length > 1 || !section.items[0]?.includes("held")
+      );
+      setManifestStatus(hasAllContent ? "complete" : "complete-with-fallbacks");
+    } catch (error) {
+      console.error("AI Manifest generation failed:", error);
+      setManifestStatus("complete-with-fallbacks");
+    }
+  }, [session, submissions]);
+  
   const endSession = useCallback(() => {
     const success = transitionState("ended");
     if (success) {
-      // Auto-generate manifest when session ends
+      // Auto-generate raw manifest
       const generatedManifest = generateManifestInternal();
       setManifest(generatedManifest);
+      
+      // Trigger AI manifest generation
+      generateAIManifest();
     }
     return success;
-  }, [transitionState]);
+  }, [transitionState, generateAIManifest]);
 
   // Host: Advance to next prompt
   const advancePrompt = useCallback((): boolean => {
@@ -224,7 +274,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [session, submissions]);
 
-  const generateManifest = useCallback((): Manifest | null => {
+  const generateManifestFromSubmissions = useCallback((): Manifest | null => {
     const generated = generateManifestInternal();
     setManifest(generated);
     return generated;
@@ -236,6 +286,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     participants,
     currentParticipant,
     manifest,
+    aiManifest,
+    manifestStatus,
     createSession,
     startSession,
     advancePrompt,
@@ -246,7 +298,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     getCurrentPrompt,
     getSubmissionCount,
     getSessionByCode,
-    generateManifest,
+    generateManifestFromSubmissions,
   };
 
   return (
