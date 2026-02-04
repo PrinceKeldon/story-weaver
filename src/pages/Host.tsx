@@ -11,7 +11,7 @@ type HostView = "create" | "console" | "manifest";
 export default function HostPage() {
   const [view, setView] = useState<HostView>("create");
   const [copied, setCopied] = useState(false);
-  const { session, manifest, createSession } = useSession();
+  const { session, aiManifest, manifestStatus, createSession } = useSession();
   const navigate = useNavigate();
 
   const handleCreateSession = () => {
@@ -109,7 +109,7 @@ export default function HostPage() {
         )}
 
         {/* Manifest view */}
-        {view === "manifest" && manifest && (
+        {view === "manifest" && (
           <div className="py-8 animate-fade-in">
             <div className="flex items-center justify-between mb-8">
               <Button
@@ -133,7 +133,10 @@ export default function HostPage() {
                 New Session
               </Button>
             </div>
-            <ManifestViewer manifest={manifest} />
+            <ManifestViewer 
+              manifest={aiManifest} 
+              isGenerating={manifestStatus === "generating"} 
+            />
           </div>
         )}
       </main>
